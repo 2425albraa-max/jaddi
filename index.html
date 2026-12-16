@@ -89,6 +89,13 @@ header.top select{color:var(--ink)}
 .sheet .bar{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:2px solid var(--line);z-index:2}
 .sheet h2{margin:0;font-size:26px}
 .step{font-weight:700;font-size:20px;margin:22px 0 8px}
+.tpw{margin-bottom:6px}.tpl{font-size:19px;font-weight:700;margin-bottom:6px}
+.tp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tp select{font-size:24px;width:auto;min-width:96px;padding:10px 12px;text-align:center}
+.tp .tpc{font-size:24px;font-weight:700}
+.tp .ap{display:flex;gap:8px;flex:1 1 220px}
+.tp .ap button{flex:1;font-size:20px;padding:12px 8px}
+.tp .ap button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .grid2 button{font-size:19px}
 .grid2 button small{display:block;color:var(--mut);font-size:15px;font-weight:400}
@@ -222,8 +229,8 @@ th{font-size:15px;color:var(--mut);font-weight:500}
     <input id="bName" autocomplete="off" aria-label="الاسم" placeholder="الاسم" style="margin-top:8px">
     <div class="step">٢. اختر الوقت</div>
     <div class="form" style="margin-top:0">
-      <label style="font-size:18px;color:var(--ink)">من الساعة<input type="time" id="bFrom" style="font-size:22px"></label>
-      <label style="font-size:18px;color:var(--ink)">إلى الساعة<input type="time" id="bTo" style="font-size:22px"></label>
+      <div class="tpw"><div class="tpl">من الساعة</div><input type="hidden" id="bFrom"><div class="tp" data-for="bFrom"></div></div>
+      <div class="tpw"><div class="tpl">إلى الساعة</div><input type="hidden" id="bTo"><div class="tp" data-for="bTo"></div></div>
     </div>
     <div class="mut" style="margin:14px 0 6px">أو اختر فترة جاهزة بين الصلوات:</div>
     <div class="grid2" id="preBtns"></div>
@@ -378,7 +385,7 @@ function rToday(){
  $('tList').innerHTML=list.length?list.map(k=>taskLi(k,today,'who')).join(''):`<li><span></span><span class="mut">${mine?'لا توجد لديك فترة مسجّلة اليوم.':S.ok?'لا توجد مهام. يمكن إضافتها من صفحة الإدارة.':'جارٍ التحميل…'}</span><span></span></li>`}
 
 function presets(k){const L=presets0(k);if(k!==today)return L;const n=Math.ceil(nowM()/5)*5;return L.filter(([,a,b])=>b<a||b>n).map(([l,a,b])=>a<n?[l+' (من الآن)',n,b]:[l,a,b])}
-function presets0(k){const p=pt(k);return[['الصباح',p.fajr-15,p.dhuhr-10],['الظهر',p.dhuhr-10,p.asr-10],['العصر',p.asr-10,p.maghrib-10],['المغرب والعشاء',p.maghrib-10,p.isha+60],['الليل',p.isha+60,p.fajr-15],['ليلة كاملة',p.maghrib-10,p.fajr+60]]}
+function presets0(k){const p=pt(k);return[['الصباح',p.fajr-15,p.dhuhr-10],['الظهر',p.dhuhr-10,p.asr-10],['العصر',p.asr-10,p.maghrib-10],['المغرب والعشاء',p.maghrib-10,p.isha+60],['الليل',p.isha+60,p.fajr-15],['ليلة كاملة',p.maghrib-10,p.fajr+60]].map(([l,x,y])=>[l,Math.round(x/5)*5,Math.round(y/5)*5])}
 function rSum(){const f=$('bFrom').value,t=$('bTo').value,el=$('bSum');if(!f||!t||!cur){el.hidden=true;return}
  el.hidden=false;el.textContent=`الفترة المختارة: ${f12(f)} – ${f12(t)}`+(t2m(t)<=t2m(f)?'، وتمتد إلى صباح اليوم التالي.':'.')}
 function rPanel(){if(!cur)return;const d=kd(cur);
@@ -443,7 +450,22 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('ov2').hidden)$(
 $('me').addEventListener('change',e=>{const o=e.target.value==='__o';$('meOther').hidden=!o;if(o){$('meOther').focus();return}setMe(e.target.value)});
 $('meOther').addEventListener('change',e=>{const n=e.target.value.trim();if(!n)return;setMe(n);e.target.hidden=true;e.target.value='';rMe()});
 $('onlyMine').addEventListener('change',rToday);
-for(const i of['bFrom','bTo'])$(i).addEventListener('input',()=>{selPre=null;rSum();rPanel()});
+/* منتقي الوقت: ساعة + دقيقة + صباحاً/مساءً */
+(function(){
+ const D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ for(const id of['bFrom','bTo']){
+  const el=$(id),box=document.querySelector('.tp[data-for="'+id+'"]');
+  box.innerHTML='<select class="tpH" aria-label="الساعة"><option value="">الساعة</option>'+[12,1,2,3,4,5,6,7,8,9,10,11].map(h=>`<option value="${h}">${h}</option>`).join('')+'</select><span class="tpc">:</span><select class="tpM" aria-label="الدقيقة">'+Array.from({length:12},(_,i)=>`<option value="${i*5}">${p2(i*5)}</option>`).join('')+'</select><div class="ap"><button type="button" data-ap="am" aria-pressed="false">صباحاً</button><button type="button" data-ap="pm" aria-pressed="false">مساءً</button></div>';
+  const H=box.querySelector('.tpH'),M=box.querySelector('.tpM'),A=[...box.querySelectorAll('[data-ap]')];
+  let ap='';
+  const paint=()=>{const v=D.get.call(el);if(!v){H.value='';M.value='0';ap='';}else{const[h,m]=v.split(':').map(Number);ap=h<12?'am':'pm';H.value=String(h%12||12);const mm=Math.round(m/5)*5;if(![...M.options].some(o=>+o.value===mm)){}M.value=String(Math.min(55,mm));}A.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ap===ap)))};
+  const write=()=>{if(!H.value){D.set.call(el,'');}else{const h12=+H.value;if(!ap)ap=(h12>=5&&h12<=11)?'am':'pm';const h=(h12%12)+(ap==='pm'?12:0);D.set.call(el,p2(h)+':'+p2(+M.value));}paint();selPre=null;rSum();rPanel()};
+  Object.defineProperty(el,'value',{get(){return D.get.call(el)},set(v){D.set.call(el,v);paint()},configurable:true});
+  H.addEventListener('change',write);M.addEventListener('change',write);
+  A.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();ap=b.dataset.ap;if(!H.value){A.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.ap===ap)));return}write()}));
+  paint();
+ }
+})();
 
 $('fBk').addEventListener('submit',async e=>{e.preventDefault();if(!cur)return;
  const name=$('bName').value.trim(),from=$('bFrom').value,to=$('bTo').value,rep=+$('bRep').value;
